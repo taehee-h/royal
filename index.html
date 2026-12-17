@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B2C CRM 개발 일정 대시보드</title>
+<style>
+:root {
+  --bg: #f5f6f8; --panel: #ffffff; --line: #e4e7ec; --fg: #1d2433; --muted: #667085;
+  --c-doing: #3b6fd8; --c-todo: #e2a03f; --c-done: #b8bfcc; --grid: #eef0f4; --ref: #1d2433;
+  --bad: #d92d20; --warn: #b54708; --radius: 12px;
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12151b; --panel: #1b1f27; --line: #2c323d; --fg: #e8eaee; --muted: #98a2b3;
+    --c-doing: #6c97f0; --c-todo: #f0b55a; --c-done: #4a5262; --grid: #242a34; --ref: #e8eaee;
+    --bad: #f97066; --warn: #fdb022;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 18px; }
+h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.lede { margin: 8px 0 0; }
+.lede b { font-variant-numeric: tabular-nums; }
+.meta, .note { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+.note { margin: 0 0 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile-label { font-size: 12.5px; color: var(--muted); }
+.tile-value { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile-sub { font-size: 12.5px; color: var(--muted); }
+.bad { color: var(--bad); }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.filters label { font-size: 13px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+select { font: inherit; font-size: 13.5px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 10px; border-radius: 2px; display: inline-block; }
+.sw-late { border: 2px solid var(--bad); }
+.sw-err { border: 1.5px dashed var(--muted); }
+.chart { position: relative; }
+.chart svg { display: block; }
+.chart text { font-size: 12px; fill: var(--muted); font-family: var(--font); }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; max-width: 280px; z-index: 5; }
+.tip .t { font-weight: 600; } .tip .s { color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.alerts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.alerts li { display: flex; gap: 8px; align-items: baseline; }
+.pill { font-size: 12px; padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.bad { color: var(--bad); } .pill.warn { color: var(--warn); }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12.5px; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; user-select: none; }
+th[aria-sort="ascending"]::after { content: " ▲"; } th[aria-sort="descending"]::after { content: " ▼"; }
+td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+td.cell-wrap { white-space: normal; min-width: 150px; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.memo { color: var(--muted); min-width: 240px; white-space: normal; }
+.empty { color: var(--muted); font-size: 13px; }
+footer { font-size: 12px; color: var(--muted); }
+@media print { body { background: #fff; } .filters { display: none; } .card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>B2C CRM 개발 일정</h1>
+    <p class="lede" id="lede"></p>
+    <p class="meta" id="meta"></p>
+  </header>
+
+  <section class="tiles" aria-label="진행 현황">
+    <div class="card"><div class="tile-label">전체 할 일</div><div class="tile-value" id="k-total">—</div><div class="tile-sub">표에 등록된 항목</div></div>
+    <div class="card"><div class="tile-label">완료율</div><div class="tile-value" id="k-rate">—</div><div class="tile-sub" id="k-done">—</div></div>
+    <div class="card"><div class="tile-label">진행 중</div><div class="tile-value" id="k-doing">—</div><div class="tile-sub">상태가 '진행 중'인 항목</div></div>
+    <div class="card"><div class="tile-label">시작 전</div><div class="tile-value" id="k-todo">—</div><div class="tile-sub">상태가 '시작 전'인 항목</div></div>
+    <div class="card"><div class="tile-label">지연</div><div class="tile-value bad" id="k-late">—</div><div class="tile-sub">종료일 경과 · 미완료</div></div>
+  </section>
+
+  <div class="filters">
+    <label>담당자 <select id="f-owner"><option value="">전체</option></select></label>
+    <label>상태 <select id="f-status"><option value="">전체</option></select></label>
+    <label>우선순위 <select id="f-priority"><option value="">전체</option></select></label>
+  </div>
+
+  <section class="card">
+    <h2>일정 타임라인</h2>
+    <p class="note">막대는 시작일부터 종료일까지입니다. 점선 세로선은 오늘입니다. 막대에 마우스를 올리면 상세 내용이 보입니다.</p>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--c-doing)"></i>진행 중</span>
+      <span><i class="sw" style="background:var(--c-todo)"></i>시작 전</span>
+      <span><i class="sw" style="background:var(--c-done)"></i>완료됨</span>
+      <span><i class="sw sw-late"></i>지연(종료일 경과)</span>
+      <span><i class="sw sw-err"></i>날짜 오류(시작일 &gt; 종료일)</span>
+    </div>
+    <div class="chart" id="gantt"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>확인이 필요한 항목</h2>
+      <p class="note">지연, 7일 안에 종료 예정, 날짜 입력 오류</p>
+      <ul class="alerts" id="alerts"></ul>
+    </section>
+    <section class="card">
+      <h2>상태별 건수</h2>
+      <div class="chart" id="by-status"></div>
+    </section>
+    <section class="card">
+      <h2>우선순위별 건수</h2>
+      <div class="chart" id="by-priority"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>전체 할 일</h2>
+    <p class="note">남은 일수는 오늘부터 종료일까지이며, 음수는 지난 일수입니다. 머리글을 누르면 정렬됩니다.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  'use strict';
+  const DAY = 864e5;
+  const SOON_DAYS = 7; // '임박' 기준(종료일까지 남은 일수)
+  const data = window.CRM_DATA;
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+  if (!data || !Array.isArray(data.tasks)) {
+    $('lede').textContent = 'data.js를 불러오지 못했습니다. scripts/build-data.js로 data.js를 만든 뒤 다시 여세요.';
+    return;
+  }
+
+  // ---------- 날짜 ----------
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const toUTC = (s) => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) : NaN; };
+  const fmt = (t) => new Date(t).toISOString().slice(0, 10);
+
+  // ---------- 판정 ----------
+  const tasks = data.tasks.map((t) => {
+    const s = toUTC(t.start), e = toUTC(t.end);
+    const done = t.status === '완료됨';
+    const left = isNaN(e) ? null : Math.round((e - today) / DAY);
+    const state = done ? '완료' : left == null ? t.status : left < 0 ? '지연' : left <= SOON_DAYS ? '임박' : t.status;
+    return { ...t, s, e, left: done ? null : left, state, dateError: !isNaN(s) && !isNaN(e) && s > e };
+  });
+
+  // ---------- 필터 ----------
+  const filters = { owner: '', status: '', priority: '' };
+  const fill = (id, key, values) => {
+    const sel = $(id);
+    values.forEach((v) => sel.append(new Option(v, v)));
+    sel.addEventListener('change', () => { filters[key] = sel.value; render(); });
+  };
+  const uniq = (key, order = []) => [...new Set([...order.filter((o) => tasks.some((t) => t[key] === o)), ...tasks.map((t) => t[key]).sort()])].filter(Boolean);
+  fill('f-owner', 'owner', uniq('owner'));
+  fill('f-status', 'status', uniq('status', ['진행 중', '시작 전', '완료됨']));
+  fill('f-priority', 'priority', uniq('priority'));
+  const visible = () => tasks.filter((t) => Object.entries(filters).every(([k, v]) => !v || t[k] === v));
+
+  const color = (status) => status === '진행 중' ? 'var(--c-doing)' : status === '시작 전' ? 'var(--c-todo)' : 'var(--c-done)';
+
+  // ---------- 요약 ----------
+  function renderSummary(list) {
+    const c = (s) => list.filter((t) => t.status === s).length;
+    const total = list.length, done = c('완료됨'), doing = c('진행 중'), todo = c('시작 전');
+    const late = list.filter((t) => t.state === '지연').length;
+    const rate = total ? Math.round(done / total * 100) : 0;
+    $('k-total').textContent = total;
+    $('k-rate').textContent = rate + '%';
+    $('k-done').textContent = `완료 ${done}건`;
+    $('k-doing').textContent = doing;
+    $('k-todo').textContent = todo;
+    $('k-late').textContent = late;
+    const filtered = Object.values(filters).some(Boolean) ? '(필터 적용) ' : '';
+    $('lede').replaceChildren(
+      filtered + '전체 ', el('b', { textContent: total }), '건 중 ', el('b', { textContent: done }),
+      `건이 끝났고(완료율 ${rate}%), `, el('b', { textContent: doing }), '건이 진행 중입니다. 종료일이 지났는데 끝나지 않은 일은 ',
+      el('b', { className: 'bad', textContent: late }), '건입니다.');
+  }
+
+  // ---------- 타임라인 ----------
+  function renderGantt(list) {
+    const box = $('gantt');
+    box.replaceChildren();
+    const rows = list.filter((t) => !isNaN(t.s) && !isNaN(t.e))
+      .map((t) => ({ t, a: Math.min(t.s, t.e), b: Math.max(t.s, t.e) + DAY }))
+      .sort((x, y) => x.a - y.a || x.t.no - y.t.no);
+    if (!rows.length) { box.append(el('p', { className: 'empty', textContent: '조건에 맞는 할 일이 없습니다.' })); return; }
+
+    const W = Math.max(300, box.clientWidth), rowH = 32, barH = 14, top = 26, bottom = 8;
+    const H = top + rows.length * rowH + bottom;
+    const svg = svgEl('svg', { width: W, height: H, role: 'img', 'aria-label': `할 일 ${rows.length}건의 일정 막대 차트` });
+    box.append(svg);
+
+    // 라벨 너비 측정 후 왼쪽 여백 결정
+    const maxLab = W * (W < 520 ? 0.42 : 0.28);
+    let labW = 0;
+    const labels = rows.map((r, i) => {
+      const txt = svgEl('text', { x: 0, y: top + i * rowH + rowH / 2, dy: '0.35em' });
+      const full = `${r.t.no}. ${r.t.task}`;
+      txt.textContent = full; svg.append(txt);
+      let s = full;
+      while (txt.getComputedTextLength() > maxLab && s.length > 2) { s = s.slice(0, -1); txt.textContent = s + '…'; }
+      labW = Math.max(labW, txt.getComputedTextLength());
+      return txt;
+    });
+    const left = Math.ceil(labW) + 12, right = 16;
+    const d0 = Math.min(rows[0].a, ...rows.map((r) => r.a), today) - 7 * DAY;
+    const d1 = Math.max(...rows.map((r) => r.b), today) + 7 * DAY;
+    const x = (t) => left + (t - d0) / (d1 - d0) * (W - left - right);
+
+    // 월 눈금
+    const months = [];
+    for (let d = new Date(d0); ; ) {
+      const m = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+      if (m > d1) break; months.push(m); d = new Date(m);
+    }
+    const every = Math.max(1, Math.ceil(months.length / Math.max(2, Math.floor((W - left - right) / 56))));
+    months.filter((_, i) => i % every === 0).forEach((m) => {
+      const dt = new Date(m), xm = x(m);
+      svg.insertBefore(svgEl('line', { x1: xm, x2: xm, y1: top - 4, y2: H - bottom, stroke: 'var(--grid)' }), svg.firstChild);
+      const lab = svgEl('text', { x: xm, y: top - 10, 'text-anchor': 'middle' });
+      lab.textContent = dt.getUTCMonth() === 0 ? `${String(dt.getUTCFullYear()).slice(2)}년 ${dt.getUTCMonth() + 1}월` : `${dt.getUTCMonth() + 1}월`;
+      svg.append(lab);
+    });
+    const tx = x(today);
+    svg.append(svgEl('line', { x1: tx, x2: tx, y1: top - 4, y2: H - bottom, stroke: 'var(--ref)', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
+
+    const tip = el('div', { className: 'tip', hidden: true });
+    box.append(tip);
+    const show = (ev, r) => {
+      const t = r.t, days = Math.round((r.b - r.a) / DAY);
+      const lines = [
+        el('div', { className: 't', textContent: `${t.no}. ${t.task}` }),
+        el('div', { className: 's', textContent: `${t.status} · ${t.priority} · ${t.owner}` }),
+        el('div', { className: 's', textContent: `${t.start} ~ ${t.end} (${days}일)` }),
+      ];
+      if (t.left != null) lines.push(el('div', { className: 's', textContent: t.left < 0 ? `종료일 ${-t.left}일 지남` : `종료까지 ${t.left}일` }));
+      if (t.dateError) lines.push(el('div', { className: 's', textContent: '⚠ 시작일이 종료일보다 늦음' }));
+      if (t.record) lines.push(el('div', { className: 's', textContent: t.record }));
+      tip.replaceChildren(...lines); tip.hidden = false;
+      const b = box.getBoundingClientRect();
+      const px = ev.clientX - b.left, py = ev.clientY - b.top;
+      tip.style.left = Math.max(0, Math.min(px + 12, b.width - tip.offsetWidth)) + 'px';
+      tip.style.top = (py + 14 + tip.offsetHeight > b.height ? Math.max(0, py - tip.offsetHeight - 10) : py + 14) + 'px';
+    };
+
+    rows.forEach((r, i) => {
+      const g = svgEl('g', { transform: `translate(0,${top + i * rowH})` });
+      g.append(svgEl('rect', { x: 0, width: W, height: rowH, fill: 'transparent' }));
+      const late = r.t.state === '지연';
+      const bar = svgEl('rect', {
+        x: x(r.a), y: (rowH - barH) / 2, width: Math.max(3, x(r.b) - x(r.a)), height: barH, rx: 3,
+        fill: color(r.t.status), 'fill-opacity': r.t.dateError ? 0.35 : 1,
+        stroke: late ? 'var(--bad)' : r.t.dateError ? 'var(--muted)' : 'none',
+        'stroke-width': late ? 2 : 1.5,
+      });
+      if (r.t.dateError && !late) bar.setAttribute('stroke-dasharray', '3 2');
+      g.append(bar);
+      g.addEventListener('pointerenter', (ev) => show(ev, r));
+      g.addEventListener('pointermove', (ev) => show(ev, r));
+      g.addEventListener('pointerleave', () => { tip.hidden = true; });
+      svg.append(g);
+    });
+    labels.forEach((l) => svg.append(l)); // 라벨을 맨 위로
+  }
+
+  // ---------- 막대(건수) ----------
+  function renderBars(id, counts) {
+    const box = $(id);
+    box.replaceChildren();
+    if (!counts.length) { box.append(el('p', { className: 'empty', textContent: '해당 항목이 없습니다.' })); return; }
+    const W = Math.max(220, box.clientWidth), rowH = 30, H = counts.length * rowH + 4;
+    const svg = svgEl('svg', { width: W, height: H, role: 'img', 'aria-label': counts.map(([k, v]) => `${k} ${v}건`).join(', ') });
+    box.append(svg);
+    let lw = 0;
+    counts.forEach(([k], i) => {
+      const t = svgEl('text', { x: 0, y: i * rowH + rowH / 2, dy: '0.35em' }); t.textContent = k; svg.append(t);
+      lw = Math.max(lw, t.getComputedTextLength());
+    });
+    const left = Math.ceil(lw) + 10, right = 40, max = Math.max(...counts.map(([, v]) => v), 1);
+    counts.forEach(([k, v], i) => {
+      const w = Math.max(2, v / max * (W - left - right));
+      svg.append(svgEl('rect', { x: left, y: i * rowH + 7, width: w, height: rowH - 14, rx: 3, fill: id === 'by-status' ? color(k) : 'var(--c-doing)' }));
+      const t = svgEl('text', { x: left + w + 6, y: i * rowH + rowH / 2, dy: '0.35em', style: 'fill:var(--fg)' });
+      t.textContent = `${v}건`; svg.append(t);
+    });
+  }
+  const countBy = (list, key, order = []) => {
+    const keys = [...new Set([...order, ...list.map((t) => t[key]).sort()])];
+    return keys.map((k) => [k, list.filter((t) => t[key] === k).length]).filter(([, v]) => v > 0);
+  };
+
+  // ---------- 확인 필요 ----------
+  function renderAlerts(list) {
+    const items = [];
+    const li = (pill, cls, text) => el('li', {}, el('span', { className: 'pill ' + cls, textContent: pill }), el('span', { textContent: text }));
+    list.forEach((t) => {
+      const name = `${t.no}. ${t.task} (${t.owner})`;
+      if (t.state === '지연') items.push([0, li('지연', 'bad', `${name} — 종료일 ${t.end}, ${-t.left}일 지남`)]);
+      else if (t.state === '임박') items.push([1, li('임박', 'warn', `${name} — 종료일 ${t.end}, ${t.left}일 남음`)]);
+      if (t.dateError) items.push([2, li('날짜 오류', 'warn', `${name} — 시작일 ${t.start}이 종료일 ${t.end}보다 늦음`)]);
+    });
+    items.sort((a, b) => a[0] - b[0]);
+    $('alerts').replaceChildren(...(items.length ? items.map((x) => x[1]) : [el('li', { className: 'empty', textContent: '확인이 필요한 항목이 없습니다.' })]));
+  }
+
+  // ---------- 표 ----------
+  const cols = [
+    ['no', '#', 'n'], ['task', '할 일', 'cell-wrap'], ['priority', '우선순위'], ['owner', '담당자'], ['status', '상태'],
+    ['start', '시작일', 'n'], ['end', '종료일', 'n'], ['state', '일정 상태'], ['left', '남은 일수', 'n'],
+    ['record', '주요 기록', 'memo'], ['memo', '메모', 'memo'],
+  ];
+  let sort = { key: 'no', dir: 1 };
+  cols.forEach(([key, label]) => {
+    const th = el('th', { textContent: label, scope: 'col' });
+    th.addEventListener('click', () => { sort = { key, dir: sort.key === key ? -sort.dir : 1 }; render(); });
+    $('thead').append(th);
+  });
+  function renderTable(list) {
+    [...$('thead').children].forEach((th, i) => {
+      if (cols[i][0] === sort.key) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+    });
+    const val = (t) => t[sort.key] ?? '';
+    const rows = [...list].sort((a, b) => {
+      const x = val(a), y = val(b);
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'ko')) * sort.dir;
+    });
+    if (!rows.length) { $('tbody').replaceChildren(el('tr', {}, el('td', { colSpan: cols.length, className: 'empty', textContent: '조건에 맞는 할 일이 없습니다.' }))); return; }
+    $('tbody').replaceChildren(...rows.map((t) => el('tr', {}, ...cols.map(([key, , cls]) => {
+      const v = t[key];
+      let c = cls || '';
+      if ((key === 'state' && v === '지연') || (key === 'left' && v < 0)) c += ' bad';
+      return el('td', { className: c.trim(), textContent: v == null ? '' : String(v) });
+    }))));
+  }
+
+  // ---------- 전체 그리기 ----------
+  function render() {
+    const list = visible();
+    renderSummary(list);
+    renderGantt(list);
+    renderAlerts(list);
+    renderBars('by-status', countBy(list, 'status', ['진행 중', '시작 전', '완료됨']));
+    renderBars('by-priority', countBy(list, 'priority'));
+    renderTable(list);
+  }
+
+  $('meta').textContent = `기준일 ${fmt(today)} · 원본: ${data.source}`;
+  $('footer').textContent = `데이터 생성 시각 ${new Date(data.generatedAt).toLocaleString('ko-KR')} · 원본 엑셀을 고친 뒤 scripts/build-data.js로 data.js를 다시 만드세요.`;
+  render();
+  let w = 0;
+  new ResizeObserver(() => { const nw = $('gantt').clientWidth; if (Math.abs(nw - w) > 4) { w = nw; render(); } }).observe($('gantt'));
+})();
+</script>
+</body>
+</html>

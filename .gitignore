@@ -1,0 +1,30 @@
+# 원본 엑셀 (사내 원본 파일은 저장소에 올리지 않음)
+*.xlsx
+*.xls
+~$*
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_rsa*
+credentials.json
+serviceAccount.json
+token_cache.bin
+
+# Build / dependencies
+node_modules/
+dist/
+build/
+.vercel/
+
+# Logs / temp
+*.log
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
