@@ -1,7 +1,7 @@
 // 자동 생성 파일입니다. 직접 고치지 말고 scripts/build-data.js 로 다시 만드세요.
 window.CRM_DATA = {
   "source": "CRM 개발 일정.xlsx",
-  "generatedAt": "2026-12-18T01:37:08.279Z",
+  "generatedAt": "2026-12-18T01:38:48.863Z",
   "tasks": [
     {
       "no": 1,
@@ -71,7 +71,7 @@ window.CRM_DATA = {
     },
     {
       "no": 7,
-      "task": "시스템 로그",
+      "task": "시스템 로그1",
       "priority": "P3",
       "owner": "부장한양혁",
       "status": "진행 중",
