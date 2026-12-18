@@ -1,7 +1,7 @@
 // 자동 생성 파일입니다. 직접 고치지 말고 scripts/build-data.js 로 다시 만드세요.
 window.CRM_DATA = {
   "source": "CRM 개발 일정.xlsx",
-  "generatedAt": "2026-12-17T01:21:42.873Z",
+  "generatedAt": "2026-12-18T01:30:50.147Z",
   "tasks": [
     {
       "no": 1,
@@ -94,6 +94,50 @@ window.CRM_DATA = {
     {
       "no": 9,
       "task": "시스템 로그3",
+      "priority": "P3",
+      "owner": "부장한양혁",
+      "status": "진행 중",
+      "start": "2026-08-12",
+      "end": "2027-01-30",
+      "record": "주요 Action에 대한 로그 (생성, 수정, 삭제 등)",
+      "memo": ""
+    },
+    {
+      "no": 10,
+      "task": "시스템 로그4",
+      "priority": "P3",
+      "owner": "부장한양혁",
+      "status": "완료됨",
+      "start": "2026-09-09",
+      "end": "2026-09-10",
+      "record": "주요 Action에 대한 로그 (생성, 수정, 삭제 등)",
+      "memo": ""
+    },
+    {
+      "no": 11,
+      "task": "시스템 로그5",
+      "priority": "P3",
+      "owner": "부장한양혁",
+      "status": "진행 중",
+      "start": "2026-08-12",
+      "end": "2026-12-30",
+      "record": "주요 Action에 대한 로그 (생성, 수정, 삭제 등)",
+      "memo": ""
+    },
+    {
+      "no": 12,
+      "task": "시스템 로그6",
+      "priority": "P3",
+      "owner": "부장한양혁",
+      "status": "진행 중",
+      "start": "2026-08-12",
+      "end": "2026-12-20",
+      "record": "주요 Action에 대한 로그 (생성, 수정, 삭제 등)",
+      "memo": ""
+    },
+    {
+      "no": 13,
+      "task": "시스템 로그7",
       "priority": "P3",
       "owner": "부장한양혁",
       "status": "진행 중",
