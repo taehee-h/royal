@@ -1,7 +1,7 @@
 // 자동 생성 파일입니다. 직접 고치지 말고 scripts/build-data.js 로 다시 만드세요.
 window.CRM_DATA = {
   "source": "CRM 개발 일정.xlsx",
-  "generatedAt": "2026-12-18T01:35:52.508Z",
+  "generatedAt": "2026-12-18T01:37:08.279Z",
   "tasks": [
     {
       "no": 1,
@@ -52,7 +52,7 @@ window.CRM_DATA = {
       "task": "고객 카카오톡 문자 발송 개발",
       "priority": "P3",
       "owner": "부장한양혁",
-      "status": "시작 전",
+      "status": "완료됨",
       "start": "2026-07-16",
       "end": "2026-08-23",
       "record": "구매 감사 메시지 카카오톡 발송",
